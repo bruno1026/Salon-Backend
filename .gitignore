@@ -1,0 +1,49 @@
+# Dependencias
+node_modules/
+.pnpm-store/
+
+# Entornos y secretos (NUNCA subir claves reales, solo .example)
+.env
+.env.local
+.env.development
+.env.staging
+.env.production
+.env.*.local
+!.env.*.example
+!.env.example
+
+# Compilación TypeScript y archivos generados
+dist/
+build/
+*.tsbuildinfo
+*.js.map
+*.d.ts.map
+
+# Archivos estáticos generados por el frontend en backend
+public/assets/
+public/index.html
+
+# Logs y registros
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Base de datos y caché local
+dump.rdb
+*.sqlite
+*.sqlite3
+
+# Archivos temporales o subidas locales
+uploads/
+tmp/
+temp/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
