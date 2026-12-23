@@ -132,6 +132,7 @@ export class ProductController {
       });
 
       const populated = await Product.findById(product._id).populate('category', 'name slug');
+      io.emit('catalog:updated', { action: 'created', productId: product._id });
       res.status(201).json({ message: 'Producto creado exitosamente', product: populated });
     } catch (error: any) {
       res.status(400).json({ error: error.message || 'Error creando producto' });
@@ -181,6 +182,7 @@ export class ProductController {
         reservedStock: product.reservedStock,
         availableStock: Math.max(0, product.stockTotal - product.reservedStock),
       });
+      io.emit('catalog:updated', { action: 'updated', productId: product._id });
 
       res.json({ message: 'Producto actualizado exitosamente', product: populated });
     } catch (error: any) {
@@ -208,6 +210,7 @@ export class ProductController {
 
       await product.save();
       const populated = await Product.findById(id).populate('category', 'name slug');
+      io.emit('catalog:updated', { action: 'offer_updated', productId: product._id });
 
       res.json({ message: 'Oferta de producto actualizada exitosamente', product: populated });
     } catch (error: any) {
@@ -229,6 +232,7 @@ export class ProductController {
 
       product.isActive = false;
       await product.save();
+      io.emit('catalog:updated', { action: 'deleted', productId: product._id });
       res.json({ message: 'Producto desactivado exitosamente (Soft Delete)' });
     } catch (error: any) {
       res.status(400).json({ error: 'Error desactivando producto' });
@@ -249,6 +253,7 @@ export class ProductController {
 
       product.isActive = true;
       await product.save();
+      io.emit('catalog:updated', { action: 'reactivated', productId: product._id });
       res.json({ message: 'Producto reactivado exitosamente' });
     } catch (error: any) {
       res.status(400).json({ error: 'Error reactivando producto' });
