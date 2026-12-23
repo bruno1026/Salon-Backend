@@ -1,8 +1,9 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
-const envName = process.env.NODE_ENV || 'development';
+const envName = process.env.NODE_ENV || 'production';
 dotenv.config({ path: path.resolve(process.cwd(), `.env.${envName}`) });
+dotenv.config({ path: path.resolve(process.cwd(), '.env.production') });
 
 export const config = {
   env: envName,
