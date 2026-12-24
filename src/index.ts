@@ -25,17 +25,39 @@ import './jobs/reminderWorker';
 import './jobs/cartItemExpirationWorker';
 
 const app: Application = express();
+app.set('trust proxy', 'loopback');
 const server = http.createServer(app);
+
+const isAllowedOrigin = (origin?: string): boolean => {
+  if (!origin) return true;
+
+  if (config.env === 'development') {
+    return (
+      origin === config.frontendUrl ||
+      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
+    );
+  }
+
+  return origin === new URL(config.frontendUrl).origin;
+};
+
+const corsOptions: cors.CorsOptions = {
+  origin: (origin, callback) => {
+    callback(null, isAllowedOrigin(origin));
+  },
+  credentials: true,
+};
 
 // Socket.io initialization
 export const io = new SocketIOServer(server, {
-  cors: {
-    origin: config.env === 'development' ? config.frontendUrl : true,
-    credentials: true,
+  cors: corsOptions,
+  allowRequest: (req, callback) => {
+    callback(null, isAllowedOrigin(req.headers.origin));
   },
 });
 
 // Middlewares
+app.use(cors(corsOptions));
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cookieParser());
 app.use(express.json());
@@ -59,21 +81,6 @@ app.use((req: Request, _res: Response, next) => {
   if (req.query) sanitizeObject(req.query);
   next();
 });
-
-if (config.env === 'development') {
-  app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin || /^http:\/\/localhost:\d+$/.test(origin)) {
-          callback(null, true);
-        } else {
-          callback(new Error('Not allowed by CORS'));
-        }
-      },
-      credentials: true,
-    })
-  );
-}
 
 // Request logger middleware
 app.use((req: Request, _res: Response, next) => {
@@ -124,14 +131,25 @@ if (config.isMonolithic) {
 }
 
 // Start Server
-Promise.allSettled([connectDB(), connectRedis()])
-  .then(() => {
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    const redisConnected = await connectRedis();
+
+    if (!redisConnected && config.env === 'production') {
+      throw new Error('Redis is required in production');
+    }
+
     server.listen(config.port, () => {
       logger.info(`Server running in [${config.env}] mode on port ${config.port}`);
     });
-  })
-  .catch((err) => {
-    logger.error('Error starting backend server:', err);
-  });
+  } catch (error) {
+    logger.error('Error starting backend server:', error);
+    process.exit(1);
+  }
+};
+
+startServer();
 
 export { app, server };
